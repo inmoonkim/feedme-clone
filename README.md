@@ -1,6 +1,13 @@
-# Harness Engineering Template
+# feedme-clone
 
-Next.js 16 + React 19 프로젝트 템플릿
+웹 페이지 URL을 붙여넣으면 본문을 Markdown으로 추출해 보여주는 도구입니다. 결과를 클립보드에 복사하거나 `.md` 파일로 다운로드하고, ChatGPT·Claude에 바로 넘길 수 있습니다.
+
+## 주요 기능
+
+- **URL → Markdown 변환** — URL 입력 후 버튼 클릭으로 본문 추출
+- **결과 내보내기** — 클립보드 복사 / `.md` 파일 다운로드
+- **LLM 연동** — 프롬프트 프리셋(요약·번역·설명) 또는 직접 입력 후 ChatGPT·Claude로 열기
+- **다크모드** — 시스템 설정 자동 감지, 토글로 수동 전환
 
 ## 기술 스택
 
@@ -68,29 +75,3 @@ flowchart LR
 ```
 
 `artifacts/<feature>/spec.md`가 각 feature의 **단일 불변 계약**입니다. spec.md의 Success Criteria에서 테스트를 파생하고, 구현이 spec.md와 맞지 않으면 구현을 수정합니다.
-
-각 단계는 human review gate를 가집니다. 현재 단계가 검증되기 전에는 다음 단계로 넘어가지 않습니다.
-
-### 1. Ideate (`/idea-refine`)
-
-날것의 아이디어를 구조화된 확산적/수렴적 사고로 다듬어, 만들 가치가 있는 행동 가능한 개념으로 정리합니다. 산출물은 `artifacts/<feature>/idea.md`입니다 (선택).
-
-### 2. Specify (`/write-spec`)
-
-사용자와 대화하며 feature의 스펙을 작성합니다. 사용자 흐름을 시뮬레이션하고 빈칸을 질문으로 채운 뒤, scope/scenarios/invariants를 담은 `artifacts/<feature>/spec.md`를 생성합니다. WHAT만 기술하며 구현 결정(파일 경로, 라이브러리 등)은 포함하지 않습니다.
-
-### 3. Sketch (`/sketch-wireframe`)
-
-spec.md 기반 HTML 와이어프레임을 생성합니다. 레이아웃 검증이 목적이며, 피드백 루프를 돌려 `artifacts/<feature>/wireframe.html`에 저장합니다. UI가 포함되지 않은 feature에서는 건너뜁니다.
-
-### 4. Plan (`/draft-plan`)
-
-spec.md와 wireframe을 참조해 구현 계획을 수립합니다. vertical slicing과 의존성 순서로 TDD 기반 Task 목록을 생성하며, 각 Task의 Acceptance는 spec.md의 Success Criteria에 1:1 매핑됩니다. 산출물은 `artifacts/<feature>/plan.md`입니다.
-
-### 5. Build (`/execute-plan`)
-
-Team Lead로서 plan.md의 Task를 한 번에 하나씩 직접 구현합니다. TDD (RED → GREEN) 규율을 따르고, Task당 conventional commit 하나를 만듭니다. 완료 후 사용자에게 spec.md 대비 검증을 요청하며, 판단은 `artifacts/<feature>/decisions.md`에 Harness Signal과 함께 기록합니다.
-
-### 6. Compound (`/compound`)
-
-`decisions.md`에 누적된 판단을 읽어 반복된 패턴을 감지하고, Skill/Hook/Rule/CLAUDE.md로 승격할 후보를 제안합니다. 사용자 승인(Ask-first) 후에만 적용합니다.
