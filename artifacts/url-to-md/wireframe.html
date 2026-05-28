@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wireframe: URL → Markdown</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --w-bg: #f5f5f5;
+    --w-border: #ccc;
+    --w-text: #555;
+    --w-muted: #aaa;
+    --w-fill: #eee;
+  }
+
+  * {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--w-text);
+  }
+
+  body { background: var(--w-bg); }
+
+  nav { position: sticky; top: 0; z-index: 40; background: var(--w-bg); border-bottom: 1px solid var(--w-border); }
+  nav button { cursor: pointer; font-size: 13px; }
+  nav button:hover { background: var(--w-fill); border-radius: 4px; }
+  nav button.active { font-weight: bold; border-bottom: 2px solid var(--w-text); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .vp-toggle button {
+    font-size: 12px; padding: 2px 8px;
+    border: 1px solid var(--w-border); cursor: pointer; background: white;
+  }
+  .vp-toggle button:first-child { border-radius: 4px 0 0 4px; }
+  .vp-toggle button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+  .vp-toggle button.active { background: var(--w-text); color: white; }
+
+  body.viewport-mobile .screen-content {
+    max-width: 375px !important;
+    margin: 24px auto !important;
+    border: 2px solid var(--w-border);
+    border-radius: 24px;
+    min-height: 667px;
+    background: white;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 32px 16px !important;
+  }
+
+  .screen-notes {
+    background: #fffde7;
+    border-left: 3px solid #ffd54f;
+    padding: 12px 16px;
+    margin-top: 24px;
+    font-size: 13px;
+    border-radius: 0 4px 4px 0;
+  }
+  .screen-notes summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 12px;
+    color: #b0a050;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .screen-notes p { margin: 6px 0 2px; color: #777; }
+  .screen-notes ul { margin: 4px 0 0 16px; padding: 0; color: #777; }
+  .screen-notes li { margin: 2px 0; }
+
+  /* Wireframe component styles */
+  .w-input {
+    border: 1px solid var(--w-border);
+    background: white;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+  .w-btn {
+    border: 1px solid var(--w-border);
+    background: var(--w-fill);
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .w-btn-primary {
+    border: 1px solid var(--w-text);
+    background: var(--w-text);
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .w-btn-primary * { color: white !important; }
+  .w-btn-primary { color: white !important; }
+  .w-card {
+    border: 1px solid var(--w-border);
+    background: white;
+    border-radius: 6px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .w-divider {
+    border: none;
+    border-top: 1px solid var(--w-border);
+    margin: 12px 0;
+  }
+  .w-error {
+    font-size: 12px;
+    margin-top: 6px;
+    border-left: 3px solid var(--w-border);
+    padding-left: 8px;
+    color: var(--w-text);
+  }
+  .w-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--w-border);
+    border-top-color: var(--w-text);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 1s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .w-select {
+    border: 1px solid var(--w-border);
+    background: var(--w-fill);
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    width: 100%;
+    color: var(--w-text);
+  }
+  .w-markdown { font-size: 13px; line-height: 1.6; }
+  .w-markdown h2 { font-size: 14px; font-weight: bold; margin: 8px 0 4px; border-bottom: 1px solid var(--w-border); padding-bottom: 2px; }
+  .w-markdown p { margin: 4px 0; }
+  .w-markdown strong { font-weight: bold; }
+  .w-markdown a { text-decoration: underline; }
+  .w-toast {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--w-text);
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .w-toast * { color: white !important; }
+  .w-toast { color: white !important; }
+</style>
+</head>
+<body class="p-0 m-0 viewport-mobile">
+
+<nav class="flex items-center gap-1 px-4 py-2 flex-wrap">
+  <span class="text-xs mr-2" style="color:var(--w-muted)">wireframe</span>
+  <button id="nav-0" onclick="show(0)" class="px-2 py-1">초기 화면</button>
+  <button id="nav-1" onclick="show(1)" class="px-2 py-1">로딩 중</button>
+  <button id="nav-2" onclick="show(2)" class="px-2 py-1">변환 결과</button>
+  <button id="nav-3" onclick="show(3)" class="px-2 py-1">직접 입력</button>
+  <button id="nav-4" onclick="show(4)" class="px-2 py-1">오류 상태</button>
+  <div class="vp-toggle flex ml-auto">
+    <button id="vp-desktop" onclick="setViewport('desktop')">Desktop</button>
+    <button id="vp-mobile" onclick="setViewport('mobile')" class="active">Mobile</button>
+  </div>
+</nav>
+
+<!-- Screen 0: 초기 화면 -->
+<div id="screen-0" class="screen" data-scenario="scenario-1">
+  <div class="screen-content @container max-w-2xl mx-auto p-6">
+
+    <!-- App Header -->
+    <div class="flex items-center justify-between mb-5">
+      <h1 class="text-sm font-bold">URL → Markdown</h1>
+      <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+        <i data-lucide="moon" style="width:13px;height:13px"></i>
+        다크모드
+      </button>
+    </div>
+
+    <!-- URL Input -->
+    <div class="flex gap-2">
+      <input class="w-input flex-1" type="text" placeholder="https://example.com/article" />
+      <button class="w-btn-primary">변환</button>
+    </div>
+
+    <!-- Empty state placeholder -->
+    <div class="mt-10 flex flex-col items-center gap-2" style="color:var(--w-muted)">
+      <i data-lucide="file-text" style="width:36px;height:36px;opacity:0.25"></i>
+      <p class="text-xs">변환 결과가 여기에 표시됩니다</p>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <ul>
+          <li>트리거: 페이지 최초 진입 / 지우기 버튼 클릭 후</li>
+          <li>인터랙션: URL 입력 후 변환 버튼 클릭 → 로딩 화면으로 전환</li>
+          <li>인터랙션: 다크모드 토글 → 테마 전환 (화면 이동 없음)</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- Screen 1: 로딩 중 -->
+<div id="screen-1" class="screen" data-scenario="scenario-1">
+  <div class="screen-content @container max-w-2xl mx-auto p-6">
+
+    <!-- App Header -->
+    <div class="flex items-center justify-between mb-5">
+      <h1 class="text-sm font-bold">URL → Markdown</h1>
+      <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+        <i data-lucide="moon" style="width:13px;height:13px"></i>
+        다크모드
+      </button>
+    </div>
+
+    <!-- URL Input (filled, button disabled) -->
+    <div class="flex gap-2">
+      <input class="w-input flex-1" type="text" value="https://techcrunch.com/2024/01/ai-comparison" readonly />
+      <button class="w-btn" style="opacity:0.4;cursor:not-allowed">변환</button>
+      <button class="w-btn">지우기</button>
+    </div>
+
+    <!-- Loading card -->
+    <div class="w-card flex items-center gap-3">
+      <div class="w-spinner"></div>
+      <span style="font-size:13px;color:var(--w-muted)">변환 중...</span>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <ul>
+          <li>트리거: 변환 버튼 클릭 직후</li>
+          <li>인터랙션: 변환 성공 → 변환 결과 화면 / 실패 → 오류 화면</li>
+          <li>변환 버튼은 비활성; 지우기 버튼은 활성 유지</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- Screen 2: 변환 결과 (프리셋 선택됨) -->
+<div id="screen-2" class="screen" data-scenario="scenario-1, scenario-4, scenario-5, scenario-6, scenario-8, scenario-9">
+  <div class="screen-content @container max-w-2xl mx-auto p-6" style="position:relative">
+
+    <!-- App Header -->
+    <div class="flex items-center justify-between mb-5">
+      <h1 class="text-sm font-bold">URL → Markdown</h1>
+      <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+        <i data-lucide="sun" style="width:13px;height:13px"></i>
+        라이트모드
+      </button>
+    </div>
+
+    <!-- URL Input (filled) -->
+    <div class="flex gap-2">
+      <input class="w-input flex-1" type="text" value="https://techcrunch.com/2024/01/ai-comparison" readonly />
+      <button class="w-btn-primary">변환</button>
+      <button class="w-btn">지우기</button>
+    </div>
+
+    <!-- Result Card -->
+    <div class="w-card">
+
+      <!-- Meta -->
+      <div class="mb-3">
+        <p class="font-bold" style="font-size:14px;line-height:1.4">ChatGPT vs Claude: A Comprehensive Comparison for 2024</p>
+        <p class="text-xs mt-1" style="color:var(--w-muted)">저자: Sarah Chen</p>
+      </div>
+      <hr class="w-divider" />
+
+      <!-- Rendered Markdown -->
+      <div class="w-markdown">
+        <h2>Introduction</h2>
+        <p>Large language models have transformed how we approach complex tasks. In this article, we examine the key differences between two leading AI assistants.</p>
+        <h2>Key Differences</h2>
+        <p>Both models offer <strong>strong reasoning</strong> capabilities, but differ in context handling and tool use.</p>
+        <p><a href="#">View the original benchmark data →</a></p>
+      </div>
+      <hr class="w-divider" />
+
+      <!-- Action buttons -->
+      <div class="flex gap-2 flex-wrap mb-1">
+        <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+          <i data-lucide="clipboard" style="width:12px;height:12px"></i>
+          복사하기
+        </button>
+        <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+          <i data-lucide="download" style="width:12px;height:12px"></i>
+          다운로드
+        </button>
+      </div>
+      <hr class="w-divider" />
+
+      <!-- Prompt + LLM section -->
+      <div>
+        <p class="text-xs mb-2" style="color:var(--w-muted)">프롬프트</p>
+        <select class="w-select mb-3">
+          <option selected>요약해줘</option>
+          <option>한국어로 번역해줘</option>
+          <option>쉽게 설명해줘</option>
+          <option>직접 입력</option>
+          <option>없음</option>
+        </select>
+        <div class="flex gap-2 flex-wrap">
+          <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+            <i data-lucide="external-link" style="width:12px;height:12px"></i>
+            Claude로 열기
+          </button>
+          <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+            <i data-lucide="external-link" style="width:12px;height:12px"></i>
+            ChatGPT로 열기
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Toast (복사됨 — scenario-4) -->
+    <div class="w-toast" style="bottom:16px">복사됨 ✓</div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <ul>
+          <li>트리거: 변환 성공 직후 / 다크모드 토글 후 결과 유지</li>
+          <li>인터랙션: 복사하기 → 클립보드 복사 + "복사됨" 토스트 / 다운로드 → 제목명 .md 파일 저장</li>
+          <li>인터랙션: 프롬프트 드롭다운 변경 → 선택값이 LLM 전달 텍스트 앞에 붙음</li>
+          <li>인터랙션: LLM 버튼 → 새 탭 열기 (프롬프트 + Markdown 조합)</li>
+          <li>전환: 지우기 → 초기 화면 (URL·결과 모두 초기화)</li>
+          <li>다크모드 토글 시 이 화면의 구조는 동일 — 테마 변수만 전환됨</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- Screen 3: 변환 결과 (직접 입력 프롬프트) -->
+<div id="screen-3" class="screen" data-scenario="scenario-7">
+  <div class="screen-content @container max-w-2xl mx-auto p-6">
+
+    <!-- App Header -->
+    <div class="flex items-center justify-between mb-5">
+      <h1 class="text-sm font-bold">URL → Markdown</h1>
+      <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+        <i data-lucide="moon" style="width:13px;height:13px"></i>
+        다크모드
+      </button>
+    </div>
+
+    <!-- URL Input -->
+    <div class="flex gap-2">
+      <input class="w-input flex-1" type="text" value="https://techcrunch.com/2024/01/ai-comparison" readonly />
+      <button class="w-btn-primary">변환</button>
+      <button class="w-btn">지우기</button>
+    </div>
+
+    <!-- Result Card -->
+    <div class="w-card">
+
+      <!-- Meta -->
+      <div class="mb-3">
+        <p class="font-bold" style="font-size:14px;line-height:1.4">ChatGPT vs Claude: A Comprehensive Comparison for 2024</p>
+      </div>
+      <hr class="w-divider" />
+
+      <!-- Markdown (truncated) -->
+      <div class="w-markdown">
+        <p>Large language models have transformed how we approach complex tasks...</p>
+        <p style="color:var(--w-muted);font-size:11px">... (본문 계속)</p>
+      </div>
+      <hr class="w-divider" />
+
+      <!-- Action buttons -->
+      <div class="flex gap-2 flex-wrap mb-1">
+        <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+          <i data-lucide="clipboard" style="width:12px;height:12px"></i>
+          복사하기
+        </button>
+        <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+          <i data-lucide="download" style="width:12px;height:12px"></i>
+          다운로드
+        </button>
+      </div>
+      <hr class="w-divider" />
+
+      <!-- Prompt + LLM — 직접 입력 선택됨 -->
+      <div>
+        <p class="text-xs mb-2" style="color:var(--w-muted)">프롬프트</p>
+        <select class="w-select mb-2">
+          <option>요약해줘</option>
+          <option>한국어로 번역해줘</option>
+          <option>쉽게 설명해줘</option>
+          <option selected>직접 입력</option>
+          <option>없음</option>
+        </select>
+        <!-- Custom textarea — visible only when 직접 입력 selected -->
+        <textarea class="w-input mb-3" rows="2" placeholder="프롬프트를 직접 입력하세요"></textarea>
+        <div class="flex gap-2 flex-wrap">
+          <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+            <i data-lucide="external-link" style="width:12px;height:12px"></i>
+            Claude로 열기
+          </button>
+          <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+            <i data-lucide="external-link" style="width:12px;height:12px"></i>
+            ChatGPT로 열기
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <ul>
+          <li>트리거: 변환 결과 화면에서 프롬프트 드롭다운 → "직접 입력" 선택</li>
+          <li>인터랙션: 직접 입력 textarea 노출 / 다른 프리셋 선택 시 textarea 사라짐</li>
+          <li>인터랙션: LLM 버튼 → 직접 입력 프롬프트 + Markdown 조합으로 새 탭 열기</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!-- Screen 4: 오류 상태 -->
+<div id="screen-4" class="screen" data-scenario="scenario-2">
+  <div class="screen-content @container max-w-2xl mx-auto p-6">
+
+    <!-- App Header -->
+    <div class="flex items-center justify-between mb-5">
+      <h1 class="text-sm font-bold">URL → Markdown</h1>
+      <button class="w-btn flex items-center gap-1" style="font-size:12px;padding:5px 10px">
+        <i data-lucide="moon" style="width:13px;height:13px"></i>
+        다크모드
+      </button>
+    </div>
+
+    <!-- URL Input (URL 유지) -->
+    <div class="flex gap-2">
+      <input class="w-input flex-1" type="text" value="https://techcrunch.com/2024/01/ai-comparison" readonly />
+      <button class="w-btn-primary">변환</button>
+      <button class="w-btn">지우기</button>
+    </div>
+    <!-- Inline error -->
+    <p class="w-error">페이지에 접근할 수 없거나 본문을 추출하지 못했습니다</p>
+
+    <!-- No result (cleared) -->
+    <div class="mt-10 flex flex-col items-center gap-2" style="color:var(--w-muted)">
+      <i data-lucide="file-text" style="width:36px;height:36px;opacity:0.25"></i>
+      <p class="text-xs">변환 결과가 여기에 표시됩니다</p>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <ul>
+          <li>트리거: 변환 요청 실패 (페이지 접근 불가 / 본문 추출 실패)</li>
+          <li>인터랙션: URL 입력란에 URL 유지 / 오류 메시지 인라인 표시 / 이전 결과 사라짐</li>
+          <li>전환: 변환 재시도 → 로딩 화면 / 지우기 → 초기 화면</li>
+        </ul>
+      </details>
+    </div>
+
+  </div>
+</div>
+
+<!--
+  ──────────────────────────────────────
+  화면 삽입 패턴 (이 주석은 삭제하지 않는다)
+  ──────────────────────────────────────
+
+  NAV_BUTTONS 위치에 삽입:
+  <button id="nav-0" onclick="show(0)" class="px-2 py-1">화면 이름</button>
+
+  SCREEN_CONTENT 위치에 삽입:
+  <div id="screen-0" class="screen" data-scenario="FEATURE-001, FEATURE-002">
+    <div class="screen-content @container max-w-6xl mx-auto p-6">
+
+      <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+        화면 이름
+      </h2>
+
+      여기에 와이어프레임 컨텐츠 작성
+      반응형: 모바일 우선 → @md: 접두사로 데스크톱 레이아웃
+
+      <div class="screen-notes">
+        <details open>
+          <summary>Notes</summary>
+          <p>화면 목적과 사용자 행동 설명</p>
+          <ul>
+            <li>트리거: 이 화면으로 진입하는 조건</li>
+            <li>인터랙션: 주요 사용자 동작</li>
+            <li>전환: 다른 화면으로 이동하는 조건</li>
+          </ul>
+        </details>
+      </div>
+
+    </div>
+  </div>
+-->
+
+<script>
+var currentScreen = 0;
+var screenIds = [];
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('nav-' + id).classList.add('active');
+  currentScreen = screenIds.indexOf(id);
+}
+
+function setViewport(mode) {
+  document.body.classList.remove('viewport-mobile', 'viewport-desktop');
+  document.body.classList.add('viewport-' + mode);
+  document.querySelectorAll('.vp-toggle button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('vp-' + mode).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) {
+    screenIds.push(parseInt(b.id.replace('nav-', '')));
+  });
+  var first = document.querySelector('nav button[id^="nav-"]');
+  if (first) first.click();
+  lucide.createIcons();
+});
+</script>
+</body>
+</html>
